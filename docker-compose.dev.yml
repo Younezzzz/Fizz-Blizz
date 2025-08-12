@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  # MongoDB сервис
+  mongodb:
+    image: mongo:6.0
+    container_name: fizz-blizz-mongodb-dev
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: password123
+      MONGO_INITDB_DATABASE: fizz-blizz
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data_dev:/data/db
+      - ./mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
+    networks:
+      - fizz-blizz-dev-network
+
+  # Основное приложение
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: fizz-blizz-app-dev
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - PORT=5000
+      - MONGODB_URI=mongodb://admin:password123@mongodb:27017/fizz-blizz?authSource=admin
+      - JWT_SECRET=your-super-secret-jwt-key-change-in-production
+    ports:
+      - "5000:5000"
+    depends_on:
+      - mongodb
+    networks:
+      - fizz-blizz-dev-network
+    volumes:
+      - ./uploads:/app/uploads
+
+volumes:
+  mongodb_data_dev:
+    driver: local
+
+networks:
+  fizz-blizz-dev-network:
+    driver: bridge
